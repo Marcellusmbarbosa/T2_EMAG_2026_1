@@ -1,0 +1,775 @@
+% =============================================================================
+%  FEELT31405 - Eletromagnetismo - 2026-1
+%  Trabalho 2 - Condicoes de Fronteira
+%  Opcao B - Capacitor Multicamada de Filme Fino (SiO2 / Si3N4)
+%
+%  Compilar com:  pdflatex T2_EM_NOME1_NOME2.tex   (duas vezes, por causa das
+%                 referencias cruzadas)
+%  Requer a pasta ./figuras/ com os PNGs gerados por T2_EM_NOME1_NOME2.py
+% =============================================================================
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cancel}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+
+\graphicspath{{figuras/}}
+
+\sisetup{
+  output-decimal-marker = {,},
+  per-mode              = symbol,
+  exponent-product      = \times,
+  group-digits          = false,
+}
+
+\captionsetup{font=footnotesize, labelfont=bf}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.5em}{}
+\titlespacing{\section}{0pt}{7pt}{3pt}
+\titleformat{\subsection}{\small\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing{\subsection}{0pt}{5pt}{2pt}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{12pt}
+\pagestyle{plain}
+
+\tikzstyle{bloco} = [rectangle, rounded corners, draw=black, fill=blue!8,
+  text width=5.2cm, minimum height=0.62cm, align=center, font=\scriptsize]
+\tikzstyle{blococ} = [rectangle, rounded corners, draw=black!60, fill=green!8,
+  text width=2.8cm, minimum height=0.62cm, align=center, font=\scriptsize]
+\tikzstyle{seta} = [thick,-{Stealth[length=2mm]}]
+
+% ---- atalhos ----
+\newcommand{\vD}{\vec{D}}
+\newcommand{\vE}{\vec{E}}
+\newcommand{\nch}{\hat{n}}
+\newcommand{\tch}{\hat{t}}
+\newcommand{\rhoteo}{\rho_s^{\text{teórico}}}
+
+\begin{document}
+
+% ========================= ELEMENTOS PRE-TEXTUAIS =========================
+\begin{center}
+  {\large\bfseries Trabalho 2 --- Condições de Fronteira}\\[2pt]
+  {\bfseries Opção B --- Capacitor Multicamada de Filme Fino (SiO\textsubscript{2}/Si\textsubscript{3}N\textsubscript{4})}\\[5pt]
+  \footnotesize
+  Universidade Federal de Uberlândia --- FEELT \\
+  FEELT31405 --- Eletromagnetismo --- 2026-1 --- Turma: [PREENCHER] \\
+  Prof.\ Luiz Arthur Tarralo Passatuto \\[3pt]
+  [PREENCHER: NOME COMPLETO DO ESTUDANTE 1] --- Matrícula: [PREENCHER] \\
+  {[PREENCHER: NOME COMPLETO DO ESTUDANTE 2]} --- Matrícula: [PREENCHER] \\[2pt]
+  Código-fonte: \texttt{T2\_EM\_NOME1\_NOME2.py} \hfill\textbar\hfill\ 16 de julho de 2026
+\end{center}
+\vspace{-4pt}\hrule\vspace{4pt}
+
+% ============================= 1. INTRODUCAO =============================
+\section{Introdução e objetivo}
+\small
+As condições de fronteira do campo elétrico governam o comportamento de $\vD$ e
+$\vE$ na interface entre dois meios de permissividades distintas. Em um capacitor
+bem projetado não há carga livre na interface dielétrica, e a componente normal de
+$\vD$ atravessa-a sem salto ($D_{n1}=D_{n2}$); a componente tangencial de $\vE$ é
+contínua em qualquer interface, na ausência de força eletromotriz. Defeitos de
+fabricação, envelhecimento do isolamento ou contaminação iônica depositam carga
+superficial na fronteira e \emph{violam} a primeira condição --- e é justamente
+essa violação que permite diagnosticar o defeito a partir de dados de campo.
+
+Neste trabalho assumimos o papel do engenheiro que recebe os dados de campo $\vD$
+``medidos'' de um capacitor de filme fino bicamada e precisa (i) verificar
+numericamente as condições de fronteira ao longo da interface e (ii) identificar
+se há --- e onde está --- uma anomalia de carga superficial. Todo o
+desenvolvimento numérico foi implementado explicitamente (Seção~\ref{sec:libs}), e
+o resultado central é que a anomalia foi localizada em
+$s=\SI{200.00}{\nano\meter}$ com erro relativo de \num{5.6e-6} frente à expressão
+analítica derivada à mão.
+
+% ======================= 2. DISPOSITIVO E GEOMETRIA =======================
+\section{Dispositivo, justificativa da geometria e diagrama}
+
+\begin{minipage}[t]{0.43\textwidth}
+\small\sloppy
+\textbf{Justificativa da escolha.} Optou-se pela Opção B (filme fino planar) por
+três razões técnicas:
+
+\textbf{(i) Geometria cartesiana pura.} A interface é o \emph{plano} $x=d_1$.
+Sua normal e sua tangente são vetores \emph{constantes}, $\nch=\hat{x}$ e
+$\tch=\hat{y}$, e as projeções normal/tangencial reduzem-se a
+$D_n=D_x$ e $D_t=D_y$. Na Opção A (coaxial) a normal é $\hat{r}$, que gira com a
+posição: seria necessário projetar $\vD$ sobre uma base local ponto a ponto, e a
+malha cartesiana não coincidiria com a interface circular $r=c$, introduzindo erro
+de \emph{geometria} que se somaria ao erro do método --- os dois ficariam
+misturados na avaliação do erro pedida no item G4.
+
+\textbf{(ii) Interface exatamente representável.} Com $\Delta x$ escolhido de modo
+que $d_1$ caia no meio de duas colunas da malha (Seção~\ref{sec:malha}), a
+interface é amostrada simetricamente e \emph{nenhum} ponto cai sobre ela --- onde
+o campo seria ambíguo, pois $D_n$ é descontínuo ali.
+
+\textbf{(iii) Isolamento do fenômeno.} O modelo tem $D_y\equiv 0$ e campo ideal
+uniforme. Assim, todo desvio de $D_0$ decorre exclusivamente do defeito, e o salto
+$\Delta D_n$ mede a carga aprisionada sem contaminação de efeitos de borda.
+
+\textbf{Contexto físico.} A pilha SiO\textsubscript{2}/Si\textsubscript{3}N\textsubscript{4}
+é padrão em capacitores de RF e filtragem. O nitreto é um material notoriamente
+\emph{armadilhador de elétrons} --- propriedade explorada de forma útil em memórias
+não voláteis, e indesejada aqui: falhas no processo CVD deixam carga aprisionada
+localizada na interface, exatamente o defeito modelado.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.54\textwidth}
+\centering\vspace{0pt}
+\begin{tikzpicture}[scale=0.84, transform shape]
+  % ---- camadas dieletricas ----
+  \fill[blue!7]    (0,0) rectangle (4,4.3);
+  \fill[orange!14] (4,0) rectangle (7,4.3);
+  % ---- defeito (carga aprisionada) ----
+  \shade[inner color=red!60, outer color=red!2] (4,2.15) ellipse (0.72 and 1.15);
+  % ---- eletrodos ----
+  \fill[gray!60] (-0.32,0) rectangle (0,4.3);
+  \fill[gray!60] (7,0) rectangle (7.32,4.3);
+  \node[font=\scriptsize, rotate=90] at (-0.16,2.15) {eletrodo};
+  \node[font=\scriptsize, rotate=90] at (7.16,2.15) {eletrodo};
+  % ---- contornos ----
+  \draw (0,0) rectangle (7,4.3);
+  \draw[dashed, very thick] (4,0)--(4,4.3);
+  % ---- rotulos das camadas ----
+  \node[font=\scriptsize, align=center] at (2.0,3.55)
+     {SiO\textsubscript{2}\\ $\varepsilon_{r1}=3{,}9$};
+  \node[font=\scriptsize, align=center] at (5.5,3.55)
+     {Si\textsubscript{3}N\textsubscript{4}\\ $\varepsilon_{r2}=7{,}5$};
+  \node[font=\scriptsize, align=center, text=red!70!black] at (5.62,2.15)
+     {defeito CVD\\ $(x_0,y_0)=(d_1,L/2)$\\ $\sigma_x=\sigma=\SI{60}{\nano\meter}$};
+  \draw[red!70!black, thin] (4.75,2.15)--(4.4,2.15);
+  \node[font=\scriptsize, align=center] at (4.0,4.62) {interface $x=d_1$};
+  % ---- cotas horizontais ----
+  \draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] (0,-0.42)--(4,-0.42);
+  \node[font=\scriptsize, below] at (2.0,-0.40) {$d_1=\SI{80}{\nano\meter}$};
+  \draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] (4,-0.42)--(7,-0.42);
+  \node[font=\scriptsize, below] at (5.5,-0.40) {$d_2=\SI{60}{\nano\meter}$};
+  \draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] (0,-1.02)--(7,-1.02);
+  \node[font=\scriptsize, below] at (3.5,-1.00)
+     {$d_{\text{total}}=d_1+d_2=\SI{140}{\nano\meter}$};
+  % ---- cota vertical ----
+  \draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] (7.75,0)--(7.75,4.3);
+  \node[font=\scriptsize, rotate=90, above] at (7.75,2.15) {$L=\SI{400}{\nano\meter}$};
+  % ---- tensao ----
+  \node[font=\scriptsize] at (-0.75,3.9) {$+$};
+  \node[font=\scriptsize] at (7.75,3.9) {$-$};
+  \draw[-{Stealth[length=1.4mm]}] (-0.75,3.6)--(-0.75,2.6);
+  \node[font=\scriptsize, left] at (-0.62,2.2) {$V_0=\SI{5}{\volt}$};
+  % ---- eixos ----
+  \draw[-{Stealth[length=1.4mm]}] (0.15,0.2)--(1.05,0.2) node[right,font=\scriptsize]{$x$ ($\nch$)};
+  \draw[-{Stealth[length=1.4mm]}] (0.15,0.2)--(0.15,1.1) node[above,font=\scriptsize]{$y$ ($\tch$)};
+  \node[font=\scriptsize, below left] at (0.15,0.2) {$0$};
+\end{tikzpicture}
+\vspace{2pt}
+\captionof{figure}{Diagrama esquemático do capacitor de filme fino bicamada com
+cotas (fora de escala: $L$ é \num{2.9} vezes maior que $d_{\text{total}}$). A
+região de trabalho é $0\le x\le d_1{+}d_2$, $0\le y\le L$. A interface (tracejado)
+é o plano $x=d_1$, com normal constante $\nch=\hat{x}$; a coordenada ao longo da
+interface é $s=y$.}
+\label{fig:diagrama}
+\end{minipage}
+
+\vspace{4pt}
+\small
+\textbf{Campo fornecido (dado ``medido'').} Em operação normal o campo é uniforme
+e idêntico nas duas camadas --- consequência direta de $D_{n1}=D_{n2}$ com
+$\rho_s=0$:
+\begin{equation}
+D_x^{(1)}=D_x^{(2)}=D_0=\frac{\varepsilon_0 V_0}{\dfrac{d_1}{\varepsilon_{r1}}+\dfrac{d_2}{\varepsilon_{r2}}}
+=\SI{1.552668e-3}{\coulomb\per\meter\squared},
+\qquad D_y=0 .
+\label{eq:D0}
+\end{equation}
+Com a anomalia, o defeito superpõe ao campo ideal uma perturbação gaussiana de
+sinais opostos nas duas camadas:
+\begin{equation}
+D_x^{(1)}(x,y)=D_0+A\,g(x,y),\qquad
+D_x^{(2)}(x,y)=D_0-A\,g(x,y),\qquad
+D_y^{(1)}=D_y^{(2)}=0,
+\label{eq:campo}
+\end{equation}
+\vspace{-10pt}
+\begin{equation}
+\text{com}\quad
+g(x,y)=\exp\!\left[-\frac{(x-d_1)^2}{2\sigma_x^2}\right]
+       \exp\!\left[-\frac{(y-L/2)^2}{2\sigma^2}\right],
+\quad A=\SI{0.02}{\coulomb\per\meter\squared},\ \
+\sigma_x=\sigma=\SI{60}{\nano\meter}.
+\label{eq:g}
+\end{equation}
+O sinal oposto entre as regiões é a assinatura de uma lâmina de carga: uma lâmina
+produz campo $\mp\rho_s/2$ de cada lado, e é dessa assimetria que nasce o salto de
+$D_n$. Note a escala do defeito: $A/D_0=\num{12.9}$, ou seja, a perturbação é
+\emph{treze vezes maior} que o campo de projeto.
+
+% ==================== 3. CONDICOES DE FRONTEIRA (A MAO) ====================
+\section{Derivação à mão das condições de fronteira}
+\label{sec:cf}
+
+\subsection{Componente normal: lei de Gauss aplicada a uma ``caixa de pílulas''}
+\small
+Considere uma superfície fechada $S$ em forma de caixa cilíndrica achatada
+(\emph{pillbox}) atravessando a interface $x=d_1$: faces de área $\Delta S$
+paralelas à interface, uma no meio 1 ($x=d_1-h/2$) e outra no meio 2
+($x=d_1+h/2$), e altura $h$. Adotemos $\nch=\hat{x}$, apontando do meio 1 para o
+meio 2. A forma integral da lei de Gauss para o campo $\vD$ é
+\begin{equation}
+\oint_S \vD\cdot d\vec{S}=Q_{\text{livre,\,enc}} .
+\label{eq:gauss}
+\end{equation}
+Fazendo $h\to 0$: a contribuição da \emph{superfície lateral} é proporcional a $h$
+(seu perímetro vezes $h$) e se anula, pois $\vD$ é limitado. A carga encerrada
+tende a $\rho_s\,\Delta S$, pois no limite só resta a carga \emph{superficial}
+sobre a interface. Restam as duas faces, cujas normais exteriores são $+\nch$
+(face no meio 2) e $-\nch$ (face no meio 1):
+\begin{equation}
+\underbrace{\vD^{(2)}\cdot\nch\,\Delta S}_{\text{face no meio 2}}
++\underbrace{\vD^{(1)}\cdot(-\nch)\,\Delta S}_{\text{face no meio 1}}
+=\rho_s\,\Delta S
+\;\Longrightarrow\;
+\boxed{\;D_{n2}-D_{n1}=\rho_s\;}\quad (\nch \text{ do meio 1 para o meio 2}).
+\label{eq:cfn}
+\end{equation}
+
+\textbf{Convenção de sinal (ponto sutil).} O enunciado define o salto como
+$\rhoteo(s)=D_n^{(1)}(s)-D_n^{(2)}(s)$, que é a Eq.~\eqref{eq:cfn} com a normal
+orientada do meio 2 para o meio 1. As duas formas são a mesma física; diferem
+apenas pela orientação de $\nch$. Seguimos literalmente a definição do enunciado
+(que fornece $|\rho_s|$), mas registramos que, com $\nch=\hat{x}$ fixado como na
+Fig.~\ref{fig:diagrama}, a densidade \emph{física} de carga aprisionada é
+$\rho_s^{\text{fís}}=D_n^{(2)}-D_n^{(1)}=-2A\,h(s)<0$: uma lâmina de carga
+\textbf{negativa}. Isso é fisicamente coerente com o contexto --- o
+Si\textsubscript{3}N\textsubscript{4} armadilha \emph{elétrons} na interface.
+
+\subsection{Componente tangencial: lei de Faraday aplicada a uma espira}
+\small
+Considere agora um circuito fechado $C$ retangular atravessando a interface, com
+lados de comprimento $\Delta \ell$ paralelos a ela (um em cada meio) e lados
+transversais de comprimento $h$. Em regime estático,
+\begin{equation}
+\oint_C \vE\cdot d\vec{\ell}=-\frac{d\Phi_B}{dt}=0 .
+\label{eq:faraday}
+\end{equation}
+Com $h\to 0$, os lados transversais não contribuem ($\vE$ é limitado) e restam os
+dois lados paralelos, percorridos em sentidos opostos:
+\begin{equation}
+E_t^{(1)}\Delta\ell-E_t^{(2)}\Delta\ell=0
+\;\Longrightarrow\;
+\boxed{\;E_{t1}=E_{t2}\;}
+\label{eq:cft}
+\end{equation}
+\emph{independentemente} de haver ou não carga na interface: $\rho_s$ não aparece
+em \eqref{eq:faraday}. Uma carga superficial \emph{estática} não pode quebrar a
+continuidade tangencial --- isso exigiria fluxo magnético variável ou uma fonte de
+f.e.m.\ sobre a fronteira.
+
+\subsection{Quais grandezas são contínuas e quais são descontínuas}
+\small
+Combinando \eqref{eq:cfn} e \eqref{eq:cft} com a relação constitutiva
+$\vD=\varepsilon_0\varepsilon_r\vE$, avaliada com o $\varepsilon_r$ do meio
+\emph{local} de cada lado, obtém-se o quadro completo para este dispositivo
+(Tabela~\ref{tab:cf}).
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Condições de fronteira aplicáveis ao dispositivo e seu status neste modelo.}
+\label{tab:cf}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+\textbf{Grandeza} & \textbf{Condição geral} & \textbf{Status} & \textbf{Neste dispositivo} \\
+\midrule
+$D_n$ & $D_{n1}-D_{n2}=\rho_s$ & \textcolor{red!70!black}{descontínua se $\rho_s\neq0$}
+      & salto $=2A\,h(s)$; pico \SI{0.04}{\coulomb\per\meter\squared} em $s=L/2$ \\
+$E_t$ & $E_{t1}=E_{t2}$ & \textcolor{green!45!black}{\textbf{sempre contínua}}
+      & $\Delta E_t=0$ (exato); aqui $E_t\equiv0$ nos dois lados \\
+$E_n$ & $\varepsilon_1E_{n1}-\varepsilon_2E_{n2}=\rho_s$ & \textcolor{red!70!black}{descontínua sempre ($\varepsilon_1\neq\varepsilon_2$)}
+      & \SI{21.58}{\mega\volt\per\meter} em operação normal; \SI{902}{\mega\volt\per\meter} no defeito \\
+$D_t$ & $D_{t1}/\varepsilon_1=D_{t2}/\varepsilon_2$ & descontínua se $D_t\neq0$
+      & ambas nulas ($D_y\equiv0$ no modelo) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{-2pt}
+Dois pontos merecem destaque, pois orientam o diagnóstico:
+\begin{itemize}\itemsep0pt\parskip0pt\leftskip-4pt
+\item \textbf{$E_n$ é descontínua mesmo em um capacitor perfeito.} Com $\rho_s=0$,
+$D_{n1}=D_{n2}=D_0$ implica
+$E_{n1}/E_{n2}=\varepsilon_{r2}/\varepsilon_{r1}=\num{1.9231}$; numericamente
+obtivemos $E_{n1}=\SI{44.96}{\mega\volt\per\meter}$ e
+$E_{n2}=\SI{23.38}{\mega\volt\per\meter}$, cuja razão confere com
+$\num{1.9231}$. Logo, $\Delta E_n\neq 0$ \emph{não} é indicador de defeito.
+\item \textbf{$\Delta D_n$ é o indicador limpo.} Ele é identicamente nulo em
+operação normal e só se afasta de zero na presença de $\rho_s$. Por isso o
+enunciado pede a comparação sobre $D_n$, e não sobre $E_n$.
+\end{itemize}
+
+% =================== 4. DERIVACAO ANALITICA DE RHO_S ===================
+\section{Derivação analítica de $\rhoteo(s)$}
+\label{sec:rho}
+\small
+A derivação é feita avaliando as expressões de campo \emph{exatamente} sobre a
+interface. Sobre $x=d_1$, o fator gaussiano em $x$ da Eq.~\eqref{eq:g} vale
+\begin{equation}
+\exp\!\left[-\frac{(d_1-d_1)^2}{2\sigma_x^2}\right]=e^{0}=1
+\;\Longrightarrow\;
+g(d_1,y)=h(y)\equiv\exp\!\left[-\frac{(y-L/2)^2}{2\sigma^2}\right].
+\end{equation}
+Os limites laterais da componente normal, tomados de cada lado, são portanto
+\begin{align}
+D_n^{(1)}(s) &= \lim_{x\to d_1^{-}} D_x^{(1)}(x,y) = D_0+A\,h(y), \\
+D_n^{(2)}(s) &= \lim_{x\to d_1^{+}} D_x^{(2)}(x,y) = D_0-A\,h(y).
+\end{align}
+Aplicando a definição do enunciado, $\rhoteo(s)=D_n^{(1)}(s)-D_n^{(2)}(s)$:
+\begin{align}
+\rhoteo(s)
+&= \left[D_0+A\,h(y)\right]-\left[D_0-A\,h(y)\right]
+ = \cancel{D_0}+A\,h(y)-\cancel{D_0}+A\,h(y) \notag \\[2pt]
+&\Longrightarrow\;
+\boxed{\;\rhoteo(s)=2A\exp\!\left[-\frac{(s-L/2)^2}{2\sigma^2}\right],\qquad s=y\;}
+\label{eq:rhoteo}
+\end{align}
+\vspace{-8pt}
+
+Ou seja: uma \textbf{gaussiana de amplitude $2A=\SI{0.04}{\coulomb\per\meter\squared}$,
+centrada em $s=L/2=\SI{200}{\nano\meter}$ e de largura $\sigma=\SI{60}{\nano\meter}$}.
+Três consequências, todas verificadas numericamente na Seção~\ref{sec:res}:
+\begin{itemize}\itemsep0pt\parskip0pt\leftskip-4pt
+\item \textbf{$D_0$ se cancela.} A operação normal não contribui para o salto ---
+como exige a condição de fronteira com $\rho_s=0$. O resultado independe de $V_0$,
+de $\varepsilon_{r1}$ e de $\varepsilon_{r2}$.
+\item \textbf{O pico vale exatamente $2A$}, e não $A$: cada camada contribui com
+metade do salto.
+\item \textbf{$\sigma_x$ não aparece.} A largura do defeito na direção normal é
+irrelevante \emph{sobre} a interface (onde aquele fator vale 1) --- mas reaparece
+como fonte do erro numérico da extração (Seção~\ref{sec:erro}).
+\end{itemize}
+Em termos de portadores, o pico corresponde a
+$2A/e=\SI{2.50e13}{}$ cargas elementares por \si{\centi\meter\squared}.
+
+% ======================= 5. METODOLOGIA NUMERICA =======================
+\section{Metodologia numérica}
+
+\subsection{Malha espacial e a escolha da discretização}
+\label{sec:malha}
+\small
+O domínio é $x\in[0,\,\SI{140}{\nano\meter}]$ e $y\in[0,\,\SI{400}{\nano\meter}]$.
+Usamos $n_x=350$ e $n_y=401$, isto é, $350\times401=\num{140350}$ pontos (o
+enunciado exige no mínimo $300\times300$), com
+$\Delta x=\SI{0.400}{\nano\meter}$ e $\Delta y=\SI{1.000}{\nano\meter}$.
+Os \emph{dois eixos usam esquemas diferentes, de propósito}:
+
+\textbf{Em $x$: malha centrada na célula}, $x_i=(i+\tfrac{1}{2})\Delta x$. Se um nó
+caísse exatamente sobre $x=d_1$, o campo nele seria ambíguo ($\vD^{(1)}$ ou
+$\vD^{(2)}$?), pois $D_n$ é descontínuo ali. Com $n_x$ múltiplo de 7, $d_1/\Delta x
+=(4/7)n_x$ é inteiro e $d_1$ cai \emph{no meio exato} de duas colunas vizinhas:
+$x_{199}=\SI{79.8}{\nano\meter}$ e $x_{200}=\SI{80.2}{\nano\meter}$, a
+$\delta=\Delta x/2=\SI{0.2}{\nano\meter}$ de cada lado. A interface fica amostrada
+simetricamente e nenhum ponto é ambíguo. O código \emph{verifica} essa condição em
+tempo de execução e aborta se ela for violada.
+
+\textbf{Em $y$: malha centrada no nó}, $y_j=j\,\Delta y$, para que o centro do
+defeito ($y=L/2=\SI{200}{\nano\meter}$) e as bordas da janela sejam amostrados
+exatamente. Com $n_y=401$ e $\Delta y=\SI{1}{\nano\meter}$, o centro é o nó
+$j=200$.
+
+\subsection{Extração na interface e previsão analítica do próprio erro}
+\label{sec:erro}
+\small
+A Etapa 3 lê o campo nas colunas $i_1$ e $i_2$, que distam $\delta=\Delta x/2$ da
+interface, e projeta explicitamente sobre $\nch$ e $\tch$ (produto escalar termo a
+termo, sem atalho de biblioteca): $D_n=\vD\cdot\nch=D_x$ e $D_t=\vD\cdot\tch=D_y$.
+Essa leitura é a aproximação numérica dos limites laterais
+$\lim_{x\to d_1^{\mp}}$, e o erro que ela introduz \textbf{pode ser previsto
+analiticamente} --- ponto que consideramos o mais instrutivo do trabalho. Como
+$g(d_1\mp\delta,y)=h(y)\,e^{-\delta^2/2\sigma_x^2}$,
+\begin{equation}
+\Delta D_n^{\text{num}}(y)=2A\,h(y)\,e^{-\delta^{2}/2\sigma_x^{2}}
+\;\Longrightarrow\;
+\text{erro}(y)=\left|\Delta D_n^{\text{num}}-\rhoteo\right|
+=2A\,h(y)\left[1-e^{-\Delta x^{2}/8\sigma_x^{2}}\right]
+\approx 2A\,h(y)\,\frac{\Delta x^{2}}{8\sigma_x^{2}} .
+\label{eq:errprev}
+\end{equation}
+O erro \emph{relativo} de pico é então $\Delta x^{2}/8\sigma_x^{2}$: convergência
+de \textbf{segunda ordem} em $\Delta x$. Vale sublinhar a natureza deste erro ---
+ele \textbf{não} é o truncamento de uma fórmula de diferenças finitas, mas um erro
+de \emph{amostragem deslocada}: medimos a $\delta$ da interface o que a teoria
+avalia sobre ela. Para $\Delta x=\SI{0.4}{\nano\meter}$, a Eq.~\eqref{eq:errprev}
+prevê \num{5.5556e-6}, e o valor medido foi \num{5.5555e-6}
+(Seção~\ref{sec:res}) --- concordância em \num{1.2e-11}.
+
+\vspace{2pt}
+\begin{minipage}[t]{0.42\textwidth}
+\subsection{Justificativa das bibliotecas utilizadas}
+\label{sec:libs}
+\small\sloppy
+O enunciado permite bibliotecas, desde que justificadas. Nossa política foi
+deliberadamente restritiva --- \textbf{nenhuma rotina de cálculo de biblioteca é
+usada como atalho}:
+
+\smallskip
+\noindent\textbf{\texttt{math} (biblioteca padrão).} Fornece apenas
+\texttt{exp}, \texttt{sqrt} e \texttt{log} --- funções escalares elementares, do
+mesmo nível das teclas de uma calculadora científica, e não rotinas de cálculo
+numérico. Toda a física e toda a numérica são escritas explicitamente: malha (laços), campo $\vD$
+(ponto a ponto), máscara de região, projeções normal/tangencial (produto escalar
+manual), derivadas $\nabla\!\cdot\!\vD$ e $(\nabla\!\times\!\vE)_z$ (diferenças
+centradas manuais), integral de $\vE$ (regra do ponto médio manual) e normas máx/RMS
+(laços). Não há \texttt{numpy.gradient}, \texttt{numpy.trapz}, \texttt{scipy.*} nem
+equivalentes: as etapas que o trabalho pede para \emph{demonstrar domínio} não
+foram terceirizadas.
+
+\smallskip
+\noindent\textbf{\texttt{os} (biblioteca padrão).} Apenas cria a pasta
+\texttt{./figuras/}. Nenhuma função de cálculo.
+
+\smallskip
+\noindent\textbf{\texttt{matplotlib}.} Única dependência externa, e aparece
+\emph{exclusivamente} na camada de renderização (Etapa 5): \texttt{quiver} (G1),
+\texttt{plot} (G2, G3, G5, G6c), \texttt{pcolormesh} (G4, G6a, G6b) e
+\texttt{colorbar}. Rasterizar pixels não é a física do problema, e reimplementar um
+motor gráfico não demonstraria domínio de eletromagnetismo. Usa-se o backend
+\texttt{Agg} (não interativo) para gerar os PNGs sem abrir janela.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.54\textwidth}
+\centering\vspace{6pt}
+\begin{tikzpicture}[node distance=0.34cm, scale=0.9, transform shape]
+  \node[bloco] (b1) {\textbf{1.} \texttt{etapa1\_criar\_malha}\\
+        $350\times401$; $\Delta x=\SI{0.4}{\nano\meter}$, $\Delta y=\SI{1}{\nano\meter}$;
+        garante $d_1$ entre colunas};
+  \node[bloco, below=of b1] (b2) {\textbf{2.} \texttt{etapa2\_campo\_D} (dado medido)\\
+        $D_x^{(1)}=D_0+Ag$ ; $D_x^{(2)}=D_0-Ag$ ; $D_y=0$};
+  \node[bloco, below=of b2] (b3) {\texttt{campo\_E\_de\_D}:
+        $\vE=\vD/(\varepsilon_0\varepsilon_r)$ com $\varepsilon_r$ \emph{local}};
+  \node[bloco, below=of b3] (b4) {\textbf{3.} \texttt{etapa3\_extrair\_interface}\\
+        projeta em $\nch,\tch$ nos dois lados $\to$ $\Delta D_n(s)$, $\Delta E_t(s)$};
+  \node[bloco, below=of b4] (b5) {\textbf{4.} \texttt{etapa4\_rho\_s\_teorico}\\
+        $\rhoteo(s)=2A\,h(s)$ --- função \emph{independente}};
+  \node[bloco, below=of b5] (b6) {\texttt{erro\_absoluto\_lista}:
+        $|\Delta D_n-\rhoteo|$ (máx e RMS)};
+  \node[bloco, below=of b6] (b7) {\textbf{5.} \texttt{G1}--\texttt{G4} (exigidos)
+        $+$ \texttt{G5}, \texttt{G6a--c} (extras)};
+  \node[bloco, below=of b7, fill=green!10] (b8) {\texttt{verificacoes\_automaticas}\\
+        12 testes; encerra com erro se algum falhar};
+  \draw[seta] (b1)--(b2); \draw[seta] (b2)--(b3); \draw[seta] (b3)--(b4);
+  \draw[seta] (b4)--(b5); \draw[seta] (b5)--(b6); \draw[seta] (b6)--(b7);
+  \draw[seta] (b7)--(b8);
+  % ramo de controle
+  \node[blococ, right=0.5cm of b3] (c1) {\textbf{Controle}: mesmo código com
+        \texttt{com\_anomalia=False}\\ $\to$ $\Delta D_n=0$, $\int E_n dx=V_0$};
+  \draw[seta, dashed, black!60] (b2.east) -- ++(0.25,0) |- (c1.west);
+  \draw[seta, dashed, black!60] (c1.south) |- (b6.east);
+\end{tikzpicture}
+\vspace{1pt}
+\captionof{figure}{Fluxograma do algoritmo. As cinco etapas exigidas pelo enunciado
+estão numeradas e implementadas em funções separadas de mesmo nome. O ramo
+tracejado é a execução de controle (anomalia desligada), que fornece a referência
+honesta de ``operação normal''.}
+\label{fig:fluxo}
+\end{minipage}
+
+% ======================= 6. RESULTADOS =======================
+\section{Saídas gráficas, interpretação física e diagnóstico}
+\label{sec:res}
+
+\subsection{G1 --- Campo $\vD$ sobre a malha}
+\small
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{G1_quiver.png}
+\caption{\textbf{G1:} campo vetorial $\vD$ sobre a malha, nas duas regiões.
+(a) escala real; (b) setas normalizadas (só a direção), com a cor codificando
+$D_x$. O tracejado marca a interface $x=d_1$.}
+\label{fig:g1}
+\end{figure}
+\vspace{-4pt}
+As setas são \textbf{puramente horizontais} em todo o domínio ($D_y\equiv0$), mas
+sua magnitude e até seu \emph{sentido} variam. O painel (a) mostra por que a escala
+real engana: longe do defeito $|\vD|=D_0$ é $\approx13\times$ menor que a
+perturbação e as setas ficam quase invisíveis. O painel (b) revela o achado
+central: \textbf{junto ao defeito, na camada 2, o campo está invertido}
+($D_x<0$, setas azuis apontando em $-\hat{x}$). De fato, no centro do defeito
+$D_x^{(2)}=D_0-A=\SI{-1.84e-2}{\coulomb\per\meter\squared}<0$: a lâmina de carga é
+tão intensa que domina o campo de projeto e reverte o fluxo elétrico local. A
+descontinuidade em $x=d_1$ é visível a olho nu --- setas vermelhas fortes de um
+lado, azuis do outro.
+
+\subsection{G2 --- $\Delta D_n(s)$ numérico contra $\rhoteo(s)$: a identificação da anomalia}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{G2_rho_s.png}
+\caption{\textbf{G2:} salto numérico $\Delta D_n(s)$ (círculos) sobreposto à
+expressão analítica $\rhoteo(s)=2A\,h(s)$ (linha) ao longo da interface. Detalhe:
+resíduo $\Delta D_n-\rhoteo$, da ordem de \SI{e-7}{\coulomb\per\meter\squared}.}
+\label{fig:g2}
+\end{figure}
+\vspace{-4pt}
+\textbf{Identificação da anomalia.} $\Delta D_n(s)$ é \emph{não nulo}, com pico de
+\SI{3.999978e-2}{\coulomb\per\meter\squared}: a condição $D_{n1}=D_{n2}$ está
+violada, logo há carga superficial livre na interface. O controle com a anomalia
+desligada devolve $\max|\Delta D_n|=\SI{0}{\coulomb\per\meter\squared}$
+exatamente, confirmando que o sinal detectado vem do defeito e não do método.
+
+\textbf{Localização do defeito.} O máximo de $\Delta D_n$ --- obtido do dado
+numérico por uma varredura explícita, \emph{sem} usar o gabarito --- ocorre em
+$s=y=\SI{200.00}{\nano\meter}$, coincidindo com $L/2$. Combinado com a
+Fig.~\ref{fig:g4}(b), o defeito é localizado em
+$(x_0,y_0)=(\SI{80}{},\SI{200}{})\,\si{\nano\meter}$: sobre a interface, no centro
+geométrico da janela. A largura medida a meia altura corresponde a
+$\sigma=\SI{60}{\nano\meter}$, e a amplitude a
+$2A=\SI{0.04}{\coulomb\per\meter\squared}$, ou \SI{2.50e13}{} elétrons por
+\si{\centi\meter\squared}.
+
+\textbf{Concordância.} As curvas numérica e analítica são indistinguíveis na escala
+do gráfico; o resíduo (detalhe) é $\sim\num{e-7}$, isto é, cinco ordens de
+grandeza abaixo do sinal. O resíduo é sempre negativo e tem a forma da própria
+gaussiana --- assinatura prevista pela Eq.~\eqref{eq:errprev}, que diz que o erro é
+proporcional a $h(y)$: a extração \emph{subestima} o salto, porque mede a
+perturbação a $\delta$ da interface, onde a gaussiana já decaiu.
+
+\subsection{G3 --- $\Delta E_t(s)$: o que o perfil revela sobre a continuidade tangencial}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{G3_delta_Et.png}
+\caption{\textbf{G3:} (a) $\Delta E_t(s)$ numérico ao longo da interface --- nulo
+em toda a extensão. (b) $\Delta E_n(s)$, mostrado para contraste, com e sem
+anomalia. Note as escalas: (a) em \SI{e-9}{\volt\per\meter}; (b) em
+\si{\mega\volt\per\meter}.}
+\label{fig:g3}
+\end{figure}
+\vspace{-4pt}
+O perfil de $\Delta E_t$ é \textbf{identicamente nulo}: $\max|\Delta
+E_t|=\SI{0}{\volt\per\meter}$ --- zero exato de máquina, não apenas ``pequeno''.
+Isso permite três leituras, em ordem crescente de valor diagnóstico:
+
+\textbf{(i) A condição $E_{t1}=E_{t2}$ é confirmada.} O resultado numérico
+reproduz a Eq.~\eqref{eq:cft} derivada à mão.
+
+\textbf{(ii) Mas o teste é degenerado --- e é honesto dizê-lo.} Neste modelo
+$D_y\equiv0$ nos dois lados, logo $E_t=D_y/\varepsilon=0$ em ambos por construção,
+e a subtração $0/\varepsilon_1-0/\varepsilon_2$ dá zero \emph{exato} (e não
+$\sim\num{e-16}$, como daria um cancelamento de arredondamento). O gráfico
+verifica a \emph{consistência} do modelo, não a robustez do método: um campo com
+$D_y\neq0$ seria necessário para testar a continuidade tangencial de forma
+não trivial.
+
+\textbf{(iii) A informação física está no contraste com $\Delta E_n$.} Este é o
+ponto central: mesmo um defeito severo --- \SI{0.04}{\coulomb\per\meter\squared},
+$\num{13}\times$ o campo de projeto --- \textbf{não perturba $E_t$ em nada}, ao
+passo que $\Delta E_n$ salta de \SI{21.58}{\mega\volt\per\meter} (operação normal)
+para \SI{902}{\mega\volt\per\meter} sobre o defeito, um fator $\num{41.8}$. A razão
+é estrutural, e não numérica: $\rho_s$ entra na lei de Gauss
+(Eq.~\ref{eq:gauss}) e \emph{só} afeta a componente normal; ele não aparece na lei
+de Faraday (Eq.~\ref{eq:faraday}), que governa a tangencial. Em termos de
+engenharia: \emph{carga superficial estática é invisível para a componente
+tangencial}. Um diagnóstico de isolamento baseado em $E_t$ não detectaria este
+defeito; toda a informação está em $D_n$. Reciprocamente, se um dado de campo real
+apresentasse $\Delta E_t\neq0$ na interface, a causa \emph{não} seria carga
+aprisionada --- seria erro de medição, f.e.m.\ na fronteira ou variação temporal de
+fluxo magnético.
+
+\textbf{Alerta de projeto.} Ainda em G3(b): no centro do defeito o campo no
+SiO\textsubscript{2} atinge $E_{n1}=\SI{624}{\mega\volt\per\meter}=\SI{6.24}{\mega\volt\per\centi\meter}$
+($\num{13.9}\times$ o valor de projeto), enquanto no
+Si\textsubscript{3}N\textsubscript{4} vale $\SI{-278}{\mega\volt\per\meter}$
+(invertido). Como a rigidez dielétrica do SiO\textsubscript{2} de filme fino é da
+ordem de \SI{10}{\mega\volt\per\centi\meter}, o defeito leva o óxido a
+$\sim\!60\%$ da sua rigidez --- ou seja, a anomalia não é apenas uma curiosidade
+metrológica: ela compromete a confiabilidade do dispositivo.
+
+\subsection{G4 --- Heatmap do erro absoluto: avaliação quantitativa}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{G4_erro_absoluto.png}
+\caption{\textbf{G4:} (a) erro do \emph{método}, $|\Delta D_n^{\text{num}}(s,\delta)-\rhoteo(s)|$,
+no plano (posição na interface $\times$ meia-distância $\delta$ das sondas);
+(b) erro do \emph{dispositivo}, $|D_x^{\text{medido}}-D_0|$, no plano $(x,y)$.
+As escalas diferem por $\sim\!9\times10^4$ e as \emph{colorbars} não são comparáveis.}
+\label{fig:g4}
+\end{figure}
+\vspace{-4pt}
+O enunciado pede ``heatmap do erro absoluto'' sem especificar entre quais
+grandezas. Como a expressão admite duas leituras legítimas, apresentamos as duas,
+explicitamente rotuladas --- mas em ordem de prioridade:
+
+\textbf{(a) Erro do método (a leitura numérica do trabalho).} É
+$|\Delta D_n^{\text{num}}-\rhoteo|$, ou seja, obtido $-$ exato. Como na malha usada
+esse erro é invisível ($\num{2.2e-7}$), varremos o parâmetro que o controla: a
+meia-distância $\delta$ das sondas à interface. O mapa confirma a
+Eq.~\eqref{eq:errprev} em duas direções: o erro cresce com $\delta$ (fator
+$1-e^{-\delta^2/2\sigma_x^2}$) e é modulado por $h(s)$ em $s$, com máximo em
+$s=L/2$. A malha do trabalho ($\delta=\Delta x/2=\SI{0.2}{\nano\meter}$, linha
+tracejada) fica na borda esquerda, onde o erro é indistinguível de zero. Em
+números:
+\begin{center}\footnotesize
+\begin{tabular}{@{}l r@{}}
+\toprule
+Erro absoluto máximo & \SI{2.222216e-7}{\coulomb\per\meter\squared} \\
+Erro absoluto RMS & \SI{1.144397e-7}{\coulomb\per\meter\squared} \\
+Erro relativo de pico (medido) & \num{5.555540e-6} \\
+Erro relativo de pico (previsto, Eq.~\ref{eq:errprev}) & \num{5.555556e-6} \\
+Pico numérico / pico teórico & \num{3.999978e-2} / \num{4.000000e-2} \si{\coulomb\per\meter\squared} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{2pt}
+O erro é \num{5.6e-6} do pico, e --- mais importante que ser pequeno --- ele é
+\emph{explicado}: coincide com a previsão analítica em \num{1.2e-11}. Não sobrou
+erro não modelado.
+
+\textbf{(b) Erro do dispositivo (a leitura de engenharia).} É
+$|D_x^{\text{medido}}-D_0|$: o quanto o campo se afasta do projeto. Não é erro
+numérico --- é o próprio \emph{sinal} do defeito, e por isso vale
+$\sim\!\num{e-2}$. Sua utilidade é a localização: a mancha marca o defeito em
+$(x_0,y_0)=(\SI{80}{},\SI{200}{})\,\si{\nano\meter}$, com a extensão $\sigma$ nas
+duas direções. Alertamos no próprio gráfico que as duas \emph{colorbars} não devem
+ser comparadas: ler a escala de (b) como erro do método seria concluir que o método
+erra $\num{0.02}$, quando ele erra $\num{2.2e-7}$.
+
+% ======================= 7. VALIDACAO ADICIONAL =======================
+\section{Validação adicional e análise crítica do modelo (extras)}
+
+\begin{minipage}[t]{0.40\textwidth}
+\centering\vspace{0pt}
+\includegraphics[width=\linewidth]{G5_convergencia.png}
+\captionof{figure}{\textbf{G5:} erro relativo medido \emph{vs.} previsão analítica,
+em escala log-log.}
+\label{fig:g5}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.57\textwidth}
+\vspace{0pt}\small
+\textbf{G5 --- Convergência de segunda ordem.} Refinando a malha, o erro medido
+cai por fator $\approx4$ a cada duplicação de $n_x$, e assenta \emph{sobre} a curva
+prevista pela Eq.~\eqref{eq:errprev} --- não apenas paralelo a ela. As ordens
+medidas são \num{2.0000} em todos os refinos.
+\begin{center}\scriptsize
+\begin{tabular}{@{}r r r r@{}}
+\toprule
+$n_x$ & $\Delta x$ [nm] & erro rel.\ medido & previsto \\
+\midrule
+70   & \num{2.0000} & \num{1.3888e-4} & \num{1.3888e-4} \\
+140  & \num{1.0000} & \num{3.4722e-5} & \num{3.4722e-5} \\
+280  & \num{0.5000} & \num{8.6805e-6} & \num{8.6805e-6} \\
+\textbf{350}  & \textbf{\num{0.4000}} & \textbf{\num{5.5555e-6}} & \textbf{\num{5.5556e-6}} \\
+560  & \num{0.2500} & \num{2.1701e-6} & \num{2.1701e-6} \\
+1120 & \num{0.1250} & \num{5.4253e-7} & \num{5.4253e-7} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{2pt}
+\textbf{Verificações automáticas.} O programa confere a si mesmo em 12 testes e
+encerra com código de erro se algum falhar: malha $\ge300\times300$; nenhum nó
+sobre a interface; interface no meio das colunas (desvio \SI{1.3e-23}{\meter});
+$E_{n1}/E_{n2}=\varepsilon_{r2}/\varepsilon_{r1}$; $\int E_n\,dx=V_0$ em operação
+normal (desvio \SI{1.2e-14}{\volt}); $\Delta D_n=0$ e $\Delta E_t=0$ nos controles;
+pico teórico $=2A$; defeito localizado em $L/2$; erro relativo $<\num{e-5}$; erro
+medido $=$ erro previsto; ordem de convergência $=2$. \textbf{Resultado: 12/12
+aprovados.}
+\end{minipage}
+
+\vspace{4pt}
+\small
+\textbf{G6 --- Três testes de consistência do modelo fornecido.} Os extras a seguir
+não são exigidos pelo enunciado, mas revelam algo que julgamos importante
+reportar: \emph{o campo fornecido é uma reconstrução local dos dados medidos, e não
+a solução global do problema de valor de contorno}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.315\textwidth}\includegraphics[width=\linewidth]{G6a_divergente_D.png}\end{subfigure}\hfill
+\begin{subfigure}{0.315\textwidth}\includegraphics[width=\linewidth]{G6b_rotacional_E.png}\end{subfigure}\hfill
+\begin{subfigure}{0.355\textwidth}\includegraphics[width=\linewidth]{G6c_integral_E.png}\end{subfigure}
+\caption{\textbf{G6 (extras):} (a) $\nabla\cdot\vD=\rho_v$; (b) $(\nabla\times\vE)_z$;
+(c) tensão recuperada por $\int_0^{d_1+d_2}E_n\,dx$ em função de $y$.}
+\label{fig:g6}
+\end{figure}
+\vspace{-4pt}
+
+\textbf{(a) $\nabla\cdot\vD\neq0$ no volume.} Aplicando a Primeira Equação de
+Maxwell ao campo dado, $\rho_v=\partial D_x/\partial x=\mp A\,g\,(x-d_1)/\sigma_x^2$,
+com pico $A e^{-1/2}/\sigma_x=\SI{2.0218e5}{\coulomb\per\meter\cubed}$; as
+diferenças finitas manuais devolvem \SI{2.0217e5}{\coulomb\per\meter\cubed}
+(concordância em \num{5e-5}) --- o que valida de passagem a rotina de derivação. A
+leitura física: o modelo não descreve uma carga puramente \emph{superficial}, mas
+também uma carga volumétrica nas vizinhanças da interface. A coluna em branco sobre
+$x=d_1$ é intencional: ali a derivada não existe no sentido clássico (é uma delta
+de Dirac --- a própria lâmina de carga), e um estêncil que cruzasse a interface
+produziria um número sem significado.
+
+\textbf{(b) $(\nabla\times\vE)_z\neq0$.} Este é o achado mais forte:
+$\max|(\nabla\times\vE)_z|=\SI{5.85e15}{\volt\per\meter\squared}$. A causa é
+estrutural --- $E_x=D_x/\varepsilon$ depende de $y$ enquanto $E_y\equiv0$, logo
+$(\nabla\times\vE)_z=-\partial E_x/\partial y\neq0$. \textbf{O campo fornecido não é
+eletrostático exato}: não deriva de um potencial. Um campo real satisfaria
+$\nabla\times\vE=0$ e teria $E_y\neq0$ ao redor do defeito.
+
+\textbf{(c) $\int E_n\,dx\neq V_0$ sobre o defeito.} Em operação normal a integral
+recupera $V_0=\SI{5.000000}{\volt}$ exatamente --- teste que valida
+simultaneamente $D_0$, a malha, a regra do ponto médio e os $\varepsilon_r$. Com a
+anomalia, porém, ela fornece \SI{25.15}{\volt} no centro do defeito. Não é erro
+numérico: o modelo superpõe o campo da lâmina ao campo ideal \emph{sem} incluir a
+resposta (cargas-imagem) dos eletrodos, que num dispositivo real blindariam a
+perturbação e manteriam a tensão em \SI{5}{\volt}. Registramos ainda que a borda da
+janela \emph{não} é ``longe do defeito'': $y=0$ dista $3{,}33\sigma$ do centro e a
+cauda gaussiana ainda contribui \SI{0.078}{\volt} ali --- por isso a referência de
+operação normal foi obtida re-executando o código com a anomalia desligada, e não
+lendo a borda.
+
+\textbf{Por que isso não invalida o trabalho.} As condições de fronteira em
+$x=d_1$ dependem \emph{apenas} dos limites laterais de $\vD$ quando $x\to d_1^{\mp}$
+--- que é exatamente o que o modelo entrega e o que o método extrai. O modelo vale
+como reconstrução local dos dados medidos junto à interface, que é o insumo do
+problema de diagnóstico proposto. As três ressalvas acima delimitam o \emph{escopo}
+de validade do modelo, e identificá-las faz parte do papel do engenheiro que recebe
+o dado.
+
+% ======================= 8. CONCLUSAO =======================
+\section{Conclusão}
+\small
+A verificação numérica das condições de fronteira detectou, localizou e quantificou
+a anomalia de carga superficial do capacitor de filme fino
+SiO\textsubscript{2}/Si\textsubscript{3}N\textsubscript{4}. A condição
+$D_{n1}=D_{n2}$ está \textbf{violada}: o salto medido é uma gaussiana de pico
+\SI{3.999978e-2}{\coulomb\per\meter\squared} centrada em
+$s=\SI{200.00}{\nano\meter}$, contra o valor analítico
+$\rhoteo(s)=2A\,h(s)$ derivado à mão --- erro relativo de \num{5.6e-6}. O defeito
+está sobre a interface, no centro geométrico da janela,
+$(x_0,y_0)=(\SI{80}{},\SI{200}{})\,\si{\nano\meter}$, com largura
+$\sigma=\SI{60}{\nano\meter}$ e densidade equivalente a \SI{2.50e13}{} elétrons por
+\si{\centi\meter\squared} --- uma lâmina de carga \emph{negativa}, coerente com o
+armadilhamento de elétrons no nitreto.
+
+Quanto ao erro, o resultado que consideramos mais significativo não é sua magnitude,
+mas sua \emph{explicação}: o erro da extração não vem de truncamento de derivada, e
+sim da amostragem a $\delta=\Delta x/2$ da interface, o que permitiu prevê-lo em
+forma fechada, $2A\,h(s)[1-e^{-\Delta x^2/8\sigma_x^2}]$. Medida e previsão
+concordam em \num{1.2e-11}, e a convergência de segunda ordem foi confirmada em
+seis malhas. Não há erro não modelado.
+
+Sobre a continuidade tangencial, o perfil $\Delta E_t(s)=0$ em toda a interface
+confirma que \emph{carga superficial estática não perturba a componente tangencial}
+--- ela entra apenas na lei de Gauss, não na de Faraday. Enquanto $\Delta E_n$
+salta $\num{41.8}\times$ sobre o defeito, $E_t$ permanece rigorosamente contínua.
+A consequência de engenharia é direta: toda a informação diagnóstica está em
+$D_n$; e como $E_n$ é descontínua mesmo em um capacitor perfeito (por
+$\varepsilon_{r1}\neq\varepsilon_{r2}$), apenas $\Delta D_n$ --- nulo em operação
+normal --- serve como indicador limpo de defeito. Por fim, a análise crítica dos
+extras mostrou que o modelo fornecido não é um campo eletrostático exato
+($\nabla\times\vE\neq0$) nem satisfaz globalmente a condição de contorno de tensão,
+o que delimita seu escopo: ele é válido como reconstrução \emph{local} junto à
+interface --- precisamente o insumo do diagnóstico realizado aqui.
+
+\end{document}

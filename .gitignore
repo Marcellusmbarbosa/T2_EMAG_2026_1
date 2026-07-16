@@ -1,0 +1,19 @@
+# --- LaTeX: arquivos auxiliares (regerados a cada pdflatex) ---
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# --- Python ---
+__pycache__/
+*.pyc
+
+# --- Claude Code: configuracao local da maquina ---
+.claude/settings.local.json
+
+# --- Sistema ---
+Thumbs.db
+desktop.ini

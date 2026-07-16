@@ -1,0 +1,197 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+
+\captionsetup{font=footnotesize, labelfont=bf}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.5em}{}
+\titlespacing{\section}{0pt}{6pt}{3pt}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{12pt}
+\pagestyle{empty}
+
+\tikzstyle{bloco} = [rectangle, rounded corners, draw=black, fill=blue!8,
+  text width=5.6cm, minimum height=0.7cm, align=center, font=\footnotesize]
+\tikzstyle{seta} = [thick,-{Stealth[length=2mm]}]
+
+\begin{document}
+
+% ============================= INTRODUCAO =============================
+\section{Introdução teórica}
+\small
+A Primeira Equação de Maxwell na forma diferencial,
+\begin{equation}
+\nabla\cdot\vec{D} = \rho_v ,
+\label{eq:maxwell}
+\end{equation}
+estabelece que a divergência da densidade de fluxo elétrico $\vec{D}$
+em um ponto é igual à densidade volumétrica de carga livre $\rho_v$ naquele
+ponto. Fisicamente, a divergência mede o quanto um ponto atua como
+\emph{fonte} (carga positiva) ou \emph{sumidouro} (carga negativa) das linhas
+de campo. Essa relação local é poderosa na prática de engenharia: enquanto o
+campo $\vec{D}$ pode ser medido ou simulado, as cargas que o originam muitas
+vezes estão inacessíveis (no interior de isolamentos, semicondutores ou
+dielétricos). Calcular $\nabla\cdot\vec{D}$ torna-se, portanto, uma técnica de
+\emph{problema inverso} capaz de revelar cargas invisíveis a partir de dados
+de campo.
+
+Em coordenadas cartesianas 2D, a divergência expande-se em
+$\nabla\cdot\vec{D} = \partial D_x/\partial x + \partial D_y/\partial y$.
+Como nem sempre dispomos da forma analítica de $\vec{D}$, recorre-se à
+aproximação por \textbf{diferenças finitas}. Para uma malha de espaçamento
+uniforme $\Delta x$, a derivada centrada de segunda ordem é
+\begin{equation}
+\left.\frac{\partial D_x}{\partial x}\right|_{i} \approx
+\frac{D_{x,\,i+1}-D_{x,\,i-1}}{2\,\Delta x} + O(\Delta x^2),
+\label{eq:dif}
+\end{equation}
+com erro de truncamento proporcional a $\Delta x^2$. Nas bordas, onde não há
+vizinho de um dos lados, empregam-se diferenças unilaterais (avançada ou
+atrasada). Este trabalho aplica essa metodologia a um capacitor de placas
+planas contendo carga espacial aprisionada, comparando a carga \emph{mapeada
+numericamente} ($\rho_v^{\text{num}}$) com a expressão \emph{teórica} obtida
+por derivação analítica ($\rho_v^{\text{teórico}}$).
+
+% ============================= DESENVOLVIMENTO =============================
+\section{Desenvolvimento}
+
+\subsection*{2.1\quad Geometria do dispositivo e justificativa}
+\begin{minipage}[t]{0.60\textwidth}
+\small
+Optou-se pelo capacitor de placas planas por apresentar geometria
+\emph{cartesiana} pura, na qual o operador divergência não possui fatores
+métricos (ao contrário das coordenadas cilíndricas da Opção A). O campo ideal
+é uniforme e dirigido apenas em $x$ ($D_y=0$); assim, \emph{toda} a carga
+revelada decorre exclusivamente da modulação espacial de $D_x$, isolando de
+forma didática o fenômeno de carga espacial por envelhecimento do dielétrico.
+O campo medido fornecido é
+\begin{equation}
+D_x = \varepsilon_0\varepsilon_r E_0\!\left[1+\beta\sin\!\Big(\tfrac{\pi x}{d}\Big)\cos\!\Big(\tfrac{2\pi y}{L}\Big)\right],\;\; D_y=0,
+\label{eq:campo}
+\end{equation}
+com $\varepsilon_r=4{,}5$, $E_0=\SI{1.2e5}{\volt\per\meter}$, $\beta=0{,}3$ e
+$d=L=\SI{5.0}{\milli\meter}$. A região de trabalho é
+$0\le x\le d,\; 0\le y\le L$.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.37\textwidth}
+\centering\vspace{-2pt}
+\begin{tikzpicture}[scale=0.95]
+  \fill[gray!40] (0,-0.15) rectangle (3.0,0);
+  \fill[gray!40] (0,2.4) rectangle (3.0,2.55);
+  \fill[orange!12] (0,0) rectangle (3.0,2.4);
+  \draw (0,0) rectangle (3.0,2.4);
+  \node[font=\scriptsize] at (1.5,-0.36) {placa $x=d$};
+  \node[font=\scriptsize] at (1.5,2.78) {placa $x=0$};
+  \node[font=\scriptsize,align=center] at (1.5,1.2) {dielétrico\\ $\varepsilon_r=4{,}5$};
+  \draw[{Stealth[length=1.5mm]}-{Stealth[length=1.5mm]}] (3.3,0)--(3.3,2.4);
+  \node[font=\scriptsize,right] at (3.35,1.2) {$d=\SI{5}{\milli\meter}$};
+  \draw[{Stealth[length=1.5mm]}-{Stealth[length=1.5mm]}] (0,-0.68)--(3.0,-0.68);
+  \node[font=\scriptsize,below] at (1.5,-0.70) {$L=\SI{5}{\milli\meter}$};
+  \draw[-{Stealth[length=1.5mm]}] (0,0)--(0.8,0) node[right,font=\scriptsize]{$x$};
+  \draw[-{Stealth[length=1.5mm]}] (0,0)--(0,0.8) node[above,font=\scriptsize]{$y$};
+\end{tikzpicture}
+\captionof{figure}{Capacitor com cotas.}
+\end{minipage}
+
+\subsection*{2.2\quad Derivação analítica de $\rho_v^{\text{teórico}}$}
+\small Aplicando \eqref{eq:maxwell} ao campo \eqref{eq:campo}, e notando que
+$\partial D_y/\partial y = 0$:
+\vspace{-3pt}
+\begin{align}
+\rho_v^{\text{teórico}}
+&= \frac{\partial D_x}{\partial x}
+= \frac{\partial}{\partial x}\!\left\{\varepsilon_0\varepsilon_r E_0\!\left[1+\beta\sin\!\Big(\tfrac{\pi x}{d}\Big)\cos\!\Big(\tfrac{2\pi y}{L}\Big)\right]\right\}
+= \varepsilon_0\varepsilon_r E_0\,\beta\cos\!\Big(\tfrac{2\pi y}{L}\Big)\frac{d}{dx}\!\left[\sin\!\Big(\tfrac{\pi x}{d}\Big)\right] \notag\\[2pt]
+&\Longrightarrow\;
+\boxed{\;\rho_v^{\text{teórico}}(x,y)=\varepsilon_0\varepsilon_r E_0\,\beta\,\frac{\pi}{d}\cos\!\Big(\tfrac{\pi x}{d}\Big)\cos\!\Big(\tfrac{2\pi y}{L}\Big)\;}
+\label{eq:rho}
+\end{align}
+\vspace{-6pt}
+
+O termo unitário (campo uniforme ideal) tem derivada nula e não gera carga;
+apenas a perturbação contribui. O pico teórico é
+$|\rho_v|_{\max}=\varepsilon_0\varepsilon_r E_0\beta\,\pi/d \approx \SI{9.01e-4}{\coulomb\per\meter\cubed}$.
+
+\subsection*{2.3\quad Algoritmo e bibliotecas}
+\begin{minipage}[t]{0.45\textwidth}
+\centering
+\begin{tikzpicture}[node distance=0.42cm]
+  \node[bloco] (b1) {1. \texttt{criar\_malha}: grade $200\times200$, $\Delta x=\Delta y\approx\SI{25.1}{\micro\meter}$};
+  \node[bloco, below=of b1] (b2) {2. \texttt{campo\_D}: avalia $D_x,D_y$ (dado medido)};
+  \node[bloco, below=of b2] (b3) {3. \texttt{divergencia\_numerica}: dif.\ finitas $\to \rho_v^{\text{num}}$};
+  \node[bloco, below=of b3] (b4) {4. \texttt{rho\_teorico}: Eq.~\eqref{eq:rho} $\to \rho_v^{\text{teórico}}$};
+  \node[bloco, below=of b4] (b5) {5. \texttt{gerar\_graficos}: G1--G4 + erro};
+  \draw[seta] (b1)--(b2); \draw[seta] (b2)--(b3);
+  \draw[seta] (b3)--(b4); \draw[seta] (b4)--(b5);
+\end{tikzpicture}
+\captionof{figure}{Fluxograma do algoritmo.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.52\textwidth}
+\small
+A implementação (Python) usa duas bibliotecas:\\[2pt]
+\textbf{NumPy} — cria a malha 2D (\texttt{meshgrid}), armazena as matrizes de
+campo e executa as diferenças finitas por fatiamento vetorizado de arrays
+(\texttt{Dx[:,2:]-Dx[:,:-2]}), dispensando laços explícitos e ganhando
+desempenho e legibilidade.\\[3pt]
+\textbf{Matplotlib} — gera os quatro gráficos: \texttt{quiver} (campo vetorial
+G1), \texttt{pcolormesh} (mapas de calor G2--G4) e \texttt{colorbar} (escalas
+físicas).\\[3pt]
+A divergência foi codificada \emph{manualmente} (diferenças centradas no
+interior, Eq.~\eqref{eq:dif}, e unilaterais nas bordas) em vez de
+\texttt{np.gradient}, para evidenciar o domínio do método.
+\end{minipage}
+
+\subsection*{2.4\quad Resultados e interpretação física}
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\linewidth]{G1_quiver.png}\caption{}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\linewidth]{G2_rho_num.png}\caption{}\end{subfigure}
+
+\vspace{4pt}
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\linewidth]{G3_rho_teo.png}\caption{}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\linewidth]{G4_erro.png}\caption{}\end{subfigure}
+\caption{(a) Campo $\vec{D}$; (b) $\rho_v^{\text{num}}$; (c) $\rho_v^{\text{teórico}}$; (d) erro absoluto.}
+\label{fig:saidas}
+\end{figure}
+\vspace{-6pt}
+\small
+\textbf{G1:} as setas são puramente horizontais ($D_y=0$), mas sua intensidade
+varia com a posição — a modulação espacial da magnitude é a assinatura visível
+da carga aprisionada. \textbf{G2/G3 (anomalia):} a divergência revela a carga
+``invisível'' como um padrão xadrez de polos positivos (vermelho) e negativos
+(azul), com período $d$ em $x$ e $L/2$ em $y$, exatamente como prevê
+$\cos(\pi x/d)\cos(2\pi y/L)$ na Eq.~\eqref{eq:rho}. A concordância entre o mapa
+numérico (G2) e o analítico (G3) é total. Como a média espacial de $\rho_v$ é
+nula, a distribuição é globalmente neutra — coerente com carga \emph{redistribuída}
+internamente, não injetada. \textbf{G4 (erro):} o erro absoluto máximo é
+$\approx\SI{3.7e-8}{\coulomb\per\meter\cubed}$ (erro relativo de $0{,}004\%$
+frente ao pico) e concentra-se nos extremos do campo, onde a segunda derivada é
+máxima — assinatura do erro de truncamento $O(\Delta x^2)$ das diferenças
+centradas.
+
+% ============================= CONCLUSAO =============================
+\section{Conclusão}
+\small
+O método de diferenças finitas reproduziu fielmente a Primeira Equação de
+Maxwell: o mapa de carga obtido numericamente a partir do campo $\vec{D}$
+coincide com a expressão teórica derivada analiticamente, com erro relativo
+máximo de apenas $0{,}004\%$ em uma malha $200\times200$. A anomalia de carga
+espacial foi corretamente identificada como um padrão periódico de polos
+alternados, globalmente neutro. A localização do erro nos extremos do campo
+confirma sua origem no truncamento $O(\Delta x^2)$, o que indica que um
+refinamento da malha reduziria o erro de forma quadrática. Conclui-se que o
+cálculo numérico da divergência é uma ferramenta eficaz para revelar
+distribuições de carga não observáveis diretamente, validando o uso da
+Eq.~\eqref{eq:maxwell} como técnica de diagnóstico em engenharia elétrica.
+
+\end{document}
